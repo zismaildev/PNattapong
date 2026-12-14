@@ -25,7 +25,7 @@ interface AchievementsSectionProps {
 
 export const AchievementsSection = ({ achievements = achievementsData }: AchievementsSectionProps) => {
     const { mounted } = useIsDark();
-    const [activeTab, setActiveTab] = useState<AchievementCategory | "all" | "featured">("all");
+    const [activeTab, setActiveTab] = useState<AchievementCategory | "all" | "featured">("featured");
     const [selectedImage, setSelectedImage] = useState<string | null>(null);
     const [visibleCount, setVisibleCount] = useState(6);
     const { t, locale } = useI18n();
@@ -42,7 +42,11 @@ export const AchievementsSection = ({ achievements = achievementsData }: Achieve
             if (activeTab === "featured") return achievement.featured;
             return achievement.category === activeTab;
         })
-        .sort((a, b) => b.date.localeCompare(a.date));
+        .sort((a, b) => {
+            const orderDiff = (a.sortOrder ?? 9999) - (b.sortOrder ?? 9999);
+            if (orderDiff !== 0) return orderDiff;
+            return b.date.localeCompare(a.date);
+        });
 
     const visibleAchievements = filteredAchievements.slice(0, visibleCount);
 
@@ -62,6 +66,25 @@ export const AchievementsSection = ({ achievements = achievementsData }: Achieve
             case "activity": return "text-teal-500 bg-teal-50 dark:bg-teal-500/10";
             case "work": return "text-rose-500 bg-rose-50 dark:bg-rose-500/10";
             default: return "text-slate-500 bg-slate-50 dark:bg-slate-500/10";
+        }
+    };
+
+    const getObjectPositionClass = (position?: string) => {
+        switch (position) {
+            case "top":
+            case "object-top":
+                return "object-top";
+            case "bottom":
+            case "object-bottom":
+                return "object-bottom";
+            case "left":
+            case "object-left":
+                return "object-left";
+            case "right":
+            case "object-right":
+                return "object-right";
+            default:
+                return "object-center";
         }
     };
 
@@ -117,7 +140,7 @@ export const AchievementsSection = ({ achievements = achievementsData }: Achieve
                                     alt={achievement.title[locale]}
                                     fill
                                     sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                                    className={`object-cover ${achievement.imagePosition || "object-center"} transform group-hover:scale-105 transition-transform duration-500`}
+                                    className={`object-cover ${getObjectPositionClass(achievement.imagePosition)} transform group-hover:scale-105 transition-transform duration-500`}
                                 />
                             </div>
 

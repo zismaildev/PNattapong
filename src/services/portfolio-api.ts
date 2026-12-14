@@ -6,12 +6,20 @@ const AURELIAX_API_URL =
   process.env.NEXT_PUBLIC_AURELIAX_API_URL ||
   "https://aureliax.vercel.app";
 
+const fallbackProjectOrder = new Map(
+  projectsData.map((p, idx) => [p.id, p.sortOrder ?? idx])
+);
+const fallbackAchievementOrder = new Map(
+  achievementsData.map((a, idx) => [a.id, a.sortOrder ?? idx])
+);
+
 /**
  * Adapter: แปลงรูปแบบข้อมูลโปรเจกต์จาก AureliaX API ให้ตรงกับ Type ของ PNattapong
  */
-function mapAureliaXProject(item: any): Project {
+function mapAureliaXProject(item: any, index = 0): Project {
+  const id = item.slug || item.id;
   return {
-    id: item.slug || item.id,
+    id,
     title: item.title || { en: "", th: "" },
     shortDescription: item.shortDescription || { en: "", th: "" },
     icon: item.icon || "mdi:folder-outline",
@@ -25,6 +33,10 @@ function mapAureliaXProject(item: any): Project {
       paper: item.paperLink || undefined,
     },
     featured: Boolean(item.featured),
+    sortOrder:
+      typeof item.sortOrder === "number"
+        ? item.sortOrder
+        : (fallbackProjectOrder.get(id) ?? index),
     content: {
       overview: item.overview || { en: "", th: "" },
       challenges: item.challenges || { en: [], th: [] },
@@ -37,9 +49,10 @@ function mapAureliaXProject(item: any): Project {
 /**
  * Adapter: แปลงรูปแบบข้อมูลเกียรติบัตรจาก AureliaX API ให้ตรงกับ Type ของ PNattapong
  */
-function mapAureliaXAchievement(item: any): Achievement {
+function mapAureliaXAchievement(item: any, index = 0): Achievement {
+  const id = item.slug || item.id;
   return {
-    id: item.slug || item.id,
+    id,
     title: item.title || { en: "", th: "" },
     category: (item.category as AchievementCategory) || "activity",
     date: item.date || "",
@@ -50,6 +63,10 @@ function mapAureliaXAchievement(item: any): Achievement {
     tags: Array.isArray(item.tags) ? item.tags : [],
     link: item.link || undefined,
     featured: Boolean(item.featured),
+    sortOrder:
+      typeof item.sortOrder === "number"
+        ? item.sortOrder
+        : (fallbackAchievementOrder.get(id) ?? index),
   };
 }
 
@@ -72,7 +89,9 @@ export async function getProjects(): Promise<Project[]> {
       return projectsData;
     }
 
-    return json.data.map(mapAureliaXProject);
+    return json.data
+      .map((item: any, idx: number) => mapAureliaXProject(item, idx))
+      .sort((a: Project, b: Project) => (a.sortOrder ?? 9999) - (b.sortOrder ?? 9999));
   } catch (error) {
     console.warn("[AureliaX API] Network error fetching projects, using fallback data:", error);
     return projectsData;
@@ -122,7 +141,9 @@ export async function getAchievements(): Promise<Achievement[]> {
       return achievementsData;
     }
 
-    return json.data.map(mapAureliaXAchievement);
+    return json.data
+      .map((item: any, idx: number) => mapAureliaXAchievement(item, idx))
+      .sort((a: Achievement, b: Achievement) => (a.sortOrder ?? 9999) - (b.sortOrder ?? 9999));
   } catch (error) {
     console.warn("[AureliaX API] Network error fetching achievements, using fallback data:", error);
     return achievementsData;

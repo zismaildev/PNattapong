@@ -11,7 +11,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "sync:fallback": "node scripts/sync-fallback.mjs"
   },
   "dependencies": {
     "@heroui/react": "^3.2.4",
